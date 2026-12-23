@@ -1,5 +1,7 @@
 # Optional Gazebo Jetty backend (ROS 2 Lyrical)
 
+**Want Gazebo's actual 3-D GUI in Codespaces?** See [GAZEBO_GUI.md](GAZEBO_GUI.md) for the browser desktop launcher (all three projects).
+
 Both existing lightweight demos remain unchanged in how they run. This is an optional real Gazebo physics and sensor simulator, not the default.
 
 ## Setup (in Codespaces, not your Windows laptop)
