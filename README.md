@@ -1,5 +1,7 @@
 # ROS 2 Lyrical – Autonomous obstacle avoidance
 
+**Actual Gazebo 3-D desktop in Codespaces:** [GUI execution guide (all three projects)](GAZEBO_GUI.md).
+
 ## Study and execute — beginner guides
 
 Each guide has copyable execution commands, ROS topic/node diagrams, a beginner vocabulary, and expandable line-by-line source explanations.
