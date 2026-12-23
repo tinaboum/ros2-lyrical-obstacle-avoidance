@@ -1,0 +1,13 @@
+{
+  "name": "ROS 2 Lyrical Mini Demo",
+  "image": "ros:lyrical-ros-base",
+  "forwardPorts": [
+    8000
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "Robot demo",
+      "onAutoForward": "notify"
+    }
+  }
+}
