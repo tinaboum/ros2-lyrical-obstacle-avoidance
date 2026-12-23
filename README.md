@@ -1,5 +1,14 @@
 # ROS 2 Lyrical – Autonomous obstacle avoidance
 
+## Study and execute — beginner guides
+
+Each guide has copyable execution commands, ROS topic/node diagrams, a beginner vocabulary, and expandable line-by-line source explanations.
+
+- [Project 1 — Obstacle avoidance](study/01-obstacle-avoidance.md)
+- [Project 2 — A* path planning](study/02-path-planning.md)
+- [Project 3 — Embodied AI: learned robot behavior](study/03-embodied-ai.md)
+
+
 A small original educational demo. Two genuine ROS 2 Python nodes exchange LaserScan and Twist messages. A lightweight custom 2-D simulator generates distances, integrates velocity and visualizes the robot in the browser. No Gazebo, AI or physical hardware is used.
 
 ## Start in GitHub Codespaces (Windows browser, no local Ubuntu)
