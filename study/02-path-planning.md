@@ -42,7 +42,7 @@ The robot starts at (1, 2.5) m and navigates to (7.25, 3.75) m using A*. A globa
 astar_planner -- /plan (Path) --> path_follower
 path_follower -- /cmd_vel (Twist) --> simulated_robot
 simulated_robot -- /odom (Odometry) --> path_follower
-simulated_robot -- /scan (LaserScan) --> dashboard simulation state
+simulated_robot publishes /scan (LaserScan); dashboard reads shared state through HTTP
 ```
 
 | Node | Subscribes | Publishes |
