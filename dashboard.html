@@ -1,27 +1,27 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ROS 2 Obstacle Avoidance</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e5eefb;font:15px system-ui,sans-serif}main{max-width:970px;margin:auto;padding:28px}h1{font-size:clamp(22px,4vw,35px);margin:0 0 5px}p{color:#9aadc5;margin:8px 0 22px}.board{background:#142136;border:1px solid #2d415b;border-radius:14px;padding:10px}canvas{display:block;width:100%;height:auto;border-radius:8px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}.stat{background:#142136;border:1px solid #2d415b;border-radius:10px;padding:12px}small{display:block;color:#9aadc5;margin-bottom:5px}strong{font-size:20px}.flow{font:13px monospace;color:#95d7f9;padding:15px 0;overflow-wrap:anywhere}.offline{color:#ffbc77}
+*{box-sizing:border-box}body{margin:0;background:#fcfafb;color:#1f1b20;font:15px Inter,system-ui,sans-serif}main{max-width:970px;margin:auto;padding:32px}h1{letter-spacing:-.035em;font-size:clamp(22px,4vw,35px);margin:0 0 5px}p{color:#6f646a;margin:8px 0 22px}.board{box-shadow:0 8px 24px #1f1b2008;background:#ffffff;border:1px solid #e8dce1;border-radius:14px;padding:10px}canvas{display:block;width:100%;height:auto;border-radius:8px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}.stat{background:#ffffff;border:1px solid #e8dce1;border-radius:10px;padding:12px}small{display:block;color:#6f646a;margin-bottom:5px}strong{font-size:20px;color:#1f1b20}.flow{font:13px monospace;color:#8d4158;padding:15px 0;overflow-wrap:anywhere}.offline{color:#a3384c}
 </style></head><body><main>
-<h1>Autonomous obstacle avoidance</h1><p id="status">Connecting to the ROS 2 demo…</p>
+<div style="font-size:11px;letter-spacing:.13em;font-weight:700;color:#90536a;margin-bottom:8px">TINHINENE.B · EMBEDDED SYSTEMS &amp; ROBOTICS</div><h1>Autonomous obstacle avoidance</h1><p id="status">Connecting to the ROS 2 demo…</p>
 <div class="board"><canvas width="800" height="500" id="world"></canvas></div>
 <div class="stats"><div class="stat"><small>Front range</small><strong id="front">—</strong></div><div class="stat"><small>Linear velocity</small><strong id="v">—</strong></div><div class="stat"><small>Angular velocity</small><strong id="w">—</strong></div><div class="stat"><small>Controller state</small><strong id="mode">—</strong></div></div>
-<div class="flow">simulated_robot → /scan → obstacle_avoidance → /cmd_vel → simulated_robot</div>
-<p>Lightweight 2-D simulation; the controller and simulator exchange real ROS 2 messages. No physical hardware or Gazebo.</p>
+<div class="flow" id="flow">simulated_robot → /scan → obstacle_avoidance → /cmd_vel → simulated_robot</div>
+<p id="description">Lightweight 2-D simulation; the controller and simulator exchange real ROS 2 messages. No physical hardware or Gazebo.</p>
 </main><script>
 const c=document.getElementById('world'),ctx=c.getContext('2d'),$=id=>document.getElementById(id);
 const px=x=>x*100,py=y=>500-y*100;
 function render(s){
- ctx.fillStyle='#0e1a2c';ctx.fillRect(0,0,800,500);
- ctx.strokeStyle='#24354e';ctx.lineWidth=1;for(let x=0;x<=800;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,500);ctx.stroke()}for(let y=0;y<=500;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(800,y);ctx.stroke()}
- ctx.strokeStyle='#6d849e';ctx.lineWidth=4;ctx.strokeRect(2,2,796,496);
- for(const [x,y,r] of s.obstacles){ctx.beginPath();ctx.arc(px(x),py(y),px(r),0,Math.PI*2);ctx.fillStyle='#53647a';ctx.fill();ctx.strokeStyle='#8e9aac';ctx.stroke()}
+ ctx.fillStyle='#fcfafb';ctx.fillRect(0,0,800,500);
+ ctx.strokeStyle='#eee3e7';ctx.lineWidth=1;for(let x=0;x<=800;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,500);ctx.stroke()}for(let y=0;y<=500;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(800,y);ctx.stroke()}
+ ctx.strokeStyle='#aa939e';ctx.lineWidth=4;ctx.strokeRect(2,2,796,496);
+ for(const [x,y,r] of s.obstacles){ctx.beginPath();ctx.arc(px(x),py(y),px(r),0,Math.PI*2);ctx.fillStyle='#b8a6af';ctx.fill();ctx.strokeStyle='#88747e';ctx.stroke()}
  const [x,y,t]=s.pose;
- ctx.lineWidth=1;ctx.strokeStyle='#45b9eb50';
+ ctx.lineWidth=1;ctx.strokeStyle='#b2648538';
  for(let i=0;i<s.scan.length;i++){if(i%2)continue;let a=t+s.angles[i],r=s.scan[i];ctx.beginPath();ctx.moveTo(px(x),py(y));ctx.lineTo(px(x+r*Math.cos(a)),py(y+r*Math.sin(a)));ctx.stroke()}
- if(s.trail.length){ctx.beginPath();ctx.moveTo(px(s.trail[0][0]),py(s.trail[0][1]));for(const p of s.trail)ctx.lineTo(px(p[0]),py(p[1]));ctx.strokeStyle='#47d7b0';ctx.lineWidth=2;ctx.stroke()}
- ctx.save();ctx.translate(px(x),py(y));ctx.rotate(-t);ctx.fillStyle='#50c9ae';ctx.strokeStyle='#c0f5e8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#142136';ctx.fillRect(-15,-26,26,7);ctx.fillRect(-15,19,26,7);ctx.fillStyle='#0b1220';ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(0,-9);ctx.lineTo(0,9);ctx.closePath();ctx.fill();ctx.restore();
- $('status').textContent='ROS 2 '+s.distro+' • Live simulated robot';$('status').className='';
+ if(s.trail.length){ctx.beginPath();ctx.moveTo(px(s.trail[0][0]),py(s.trail[0][1]));for(const p of s.trail)ctx.lineTo(px(p[0]),py(p[1]));ctx.strokeStyle='#526f66';ctx.lineWidth=2;ctx.stroke()}
+ ctx.save();ctx.translate(px(x),py(y));ctx.rotate(-t);ctx.fillStyle='#e7a6b8';ctx.strokeStyle='#985369';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#1f1b20';ctx.fillRect(-15,-26,26,7);ctx.fillRect(-15,19,26,7);ctx.fillStyle='#1f1b20';ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(0,-9);ctx.lineTo(0,9);ctx.closePath();ctx.fill();ctx.restore();
+ $('status').textContent='ROS 2 '+s.distro+' • '+(s.backend || 'Live 2-D simulation')+(s.waiting?' — waiting for sensor data':'');$('status').className='';if(s.backend==='Gazebo Jetty'){ $('flow').textContent='Gazebo → ros_gz_bridge → /scan → obstacle_avoidance → /cmd_vel → Gazebo'; $('description').textContent='Gazebo physics and LiDAR • Rose robot, sage trajectory • Real ROS 2 messages via ros_gz_bridge.'; }
  $('front').textContent=s.front===null?'—':s.front.toFixed(2)+' m';$('v').textContent=s.v.toFixed(2)+' m/s';$('w').textContent=s.w.toFixed(2)+' rad/s';$('mode').textContent=s.mode;
 }
 async function poll(){try{let r=await fetch('/state',{cache:'no-store'});if(!r.ok)throw Error('offline');render(await r.json())}catch(e){$('status').textContent='Connection lost — start demo.py to reconnect';$('status').className='offline'}finally{setTimeout(poll,100)}}poll();
