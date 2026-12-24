@@ -11,7 +11,8 @@ from sensor_msgs.msg import LaserScan
 from nav_msgs.msg import Odometry
 from geometry_msgs.msg import Twist
 from demo import Dashboard, state, lock
-from model import ANGLES, MAX_RANGE, decide
+from model import ANGLES, MAX_RANGE
+from gazebo_avoidance import AvoidanceController
 from path_demo import GlobalPlanner, PathFollower, PathDashboard
 
 def normalized_scan(msg):
@@ -51,13 +52,14 @@ class GazeboMonitor(Node):
             state.update(pose=[p.x,p.y,theta],trail=self.trail.copy(),waiting=not self.has_scan)
 
 class GazeboAvoidance(Node):
-    """Same reactive decision function, now receiving actual simulated LiDAR."""
+    """Reactive controller tuned for simulated LiDAR and Gazebo physics."""
     def __init__(self):
         super().__init__("obstacle_avoidance")
-        self.turn = 0
+        self.controller = AvoidanceController()
         self.cmd_pub = self.create_publisher(Twist, "/cmd_vel", 10)
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
         self.last_scan = None
+        self.last_stamp = None
         self.create_timer(0.2, self.watchdog)
 
     def watchdog(self):
@@ -70,15 +72,30 @@ class GazeboAvoidance(Node):
     def on_scan(self,msg):
         from time import monotonic
         ranges = normalized_scan(msg)
-        if not ranges:
+        # NaN means unknown range, not a genuine close obstacle. Do not
+        # steer on an invalid scan. Infinite ranges are handled by the bridge
+        # normalization (positive = out of range, negative = too close).
+        if not ranges or any(math.isnan(r) for r in msg.ranges):
+            self.cmd_pub.publish(Twist())
+            with lock:
+                state.update(v=0.0,w=0.0,mode="Waiting for scan")
             return
+        # Use the scan's simulation clock so slow Gazebo rendering does not
+        # shorten the allowed turn in simulated time.
+        stamp = msg.header.stamp
+        now = stamp.sec + stamp.nanosec * 1e-9
+        if now == self.last_stamp:
+            return  # a repeated scan must not keep the watchdog alive
+        if self.last_stamp is not None and now < self.last_stamp:
+            self.controller = AvoidanceController()  # simulation clock reset
+        self.last_stamp = now
         self.last_scan = monotonic()
-        v,w,self.turn,front=decide(ranges,self.turn)
+        v,w,front,mode = self.controller.update(ranges, now)
         cmd=Twist()
         cmd.linear.x,cmd.angular.z=v,w
         self.cmd_pub.publish(cmd)
         with lock:
-            state.update(front=front,v=v,w=w,mode="Turning" if self.turn else "Moving forward")
+            state.update(front=front,v=v,w=w,mode=mode)
 
 def main():
     parser=argparse.ArgumentParser()
